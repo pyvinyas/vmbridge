@@ -44,6 +44,14 @@ describe("dashboard key", () => {
     expect(db.all("SELECT address FROM admin_sessions")).toEqual([{ address: null }]);
   });
 
+  test("a browser that did not say what it was at sign-in stays known by its address", async () => {
+    const { auth } = dashboard();
+    await auth.setKey("correct horse");
+    const cookie = (await auth.login("correct horse", "1.1.1.1", false, { device: null, address: "1.1.1.1" }))!.split(";")[0]!;
+    expect(auth.authenticated(new Request("http://x/", { headers: { cookie, "user-agent": "Mozilla/5.0 (Windows NT 10.0) Firefox/140.0" } }))).toBe(true);
+    expect(auth.browsers(request(cookie))[0]).toMatchObject({ name: null, address: "1.1.1.1" });
+  });
+
   test("over HTTPS the session cookie is host-only and Secure, and sessions from before still work", async () => {
     const { auth } = dashboard();
     await auth.setKey("correct horse");
