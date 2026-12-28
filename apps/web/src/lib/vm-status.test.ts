@@ -11,6 +11,7 @@ const session = (title: string, state: SessionActivity["state"], minutesAgo: num
   model: null,
   agent: null,
   activity: { state, since: minutesAgo === null ? null : now - minutesAgo * min },
+  putAway: false,
   updatedAt: new Date(now - (minutesAgo ?? 0) * min).toISOString(),
   pullRequest: null,
 });

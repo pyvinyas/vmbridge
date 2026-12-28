@@ -48,7 +48,7 @@ import { openCodePrefix, type OpenCodeGateway } from "./gateway/opencode.ts";
 import { newToken } from "./auth/tokens.ts";
 import { githubName } from "./gateway/repos.ts";
 import { agentKind, agentName } from "./gateway/agents.ts";
-import { str, threadActivity, type Wire } from "./gateway/types.ts";
+import { putAway, str, threadActivity, type Wire } from "./gateway/types.ts";
 import { BoatSignInError, type BoatSignIn } from "./providers/boat-sign-in.ts";
 import { defaultIdleMinutes, defaultInstaboxTemplate, hasSize, isProvider, machineLabel, providerEnabled, providers, sizeOf } from "./providers/index.ts";
 import type { Notifications } from "./notifications.ts";
@@ -1340,6 +1340,7 @@ export class Admin {
               model: model ? hub.modelName(instance, model) : null,
               agent: driver ? { kind: agentKind(driver), name: report?.displayName ?? agentName(driver) } : null,
               activity: threadActivity(thread),
+              putAway: putAway(thread),
               updatedAt: typeof thread.updatedAt === "string" ? thread.updatedAt : null,
               pullRequest: pullRequestOf(str(thread.projectId) ?? null, str(thread.branch)),
             };

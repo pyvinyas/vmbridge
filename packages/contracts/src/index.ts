@@ -459,6 +459,8 @@ export interface VmSession {
   model: string | null;
   agent: SessionAgent | null;
   activity: SessionActivity;
+  /** Settled or archived in T3, with nothing running. The dashboard shows these only when asked. */
+  putAway: boolean;
   updatedAt: string | null;
   /** The pull request from the thread's branch, when it has one and VM Bridge has a GitHub token. */
   pullRequest: PullRequest | null;

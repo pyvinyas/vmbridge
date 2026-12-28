@@ -32,7 +32,7 @@ import { projectForPath, projectRoot, vmForPath } from "./paths.ts";
 import { PreviewTabs, type Visit } from "./preview-tabs.ts";
 import { tunnelScope } from "./preview.ts";
 import { githubName, githubRepository, type RemoteBranches } from "./repos.ts";
-import { str, threadsOf, type Projection, type Row, type Shell, type Wire } from "./types.ts";
+import { settled, str, threadsOf, type Projection, type Row, type Shell, type Wire } from "./types.ts";
 import { workflowHandlers } from "./workflows.ts";
 
 /** One connected T3 client socket. */
@@ -215,7 +215,6 @@ const visibleLinks = (thread: Wire, kind: "pullRequests" | "issues") =>
     : (thread[kind] as Wire[]).filter((link) => link.source !== "stack-dismissed");
 /** Text as T3 compares it in a link: its letter case and the spaces around it do not count. */
 const folded = (value: unknown) => str(value)?.trim().toLowerCase();
-const settled = (thread: Wire) => thread.settledAt != null || thread.settledOverride === "settled";
 
 /** A project a list leaves out, and why. */
 const unlisted = (project: Row, message: string) => ({ projectId: project.id, projectTitle: str(project.title) || "Project", message });

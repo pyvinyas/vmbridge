@@ -216,8 +216,9 @@ function VmCard({ data }: NodeProps<VmNode>) {
   const settling = vm.state === "provisioning" || vm.state === "starting";
   // Three rows at most, so cards in a row of the canvas stay about as tall as each other.
   const shown = projects.length > 3 ? projects.slice(0, 2) : projects;
-  const sessionCount = vm.sessions.length + vm.openCodeSessions.length;
-  const agents = [...vm.sessions.flatMap((session) => (session.agent ? [session.agent] : [])), ...vm.openCodeSessions.map((): SessionAgent => ({ kind: "opencode", name: "OpenCode" }))];
+  const open = vm.sessions.filter((session) => !session.putAway);
+  const sessionCount = open.length + vm.openCodeSessions.length;
+  const agents = [...open.flatMap((session) => (session.agent ? [session.agent] : [])), ...vm.openCodeSessions.map((): SessionAgent => ({ kind: "opencode", name: "OpenCode" }))];
   return (
     <div
       style={delay(landing.vm(index))}
@@ -242,7 +243,7 @@ function VmCard({ data }: NodeProps<VmNode>) {
             {sessionCount > 0 && (
               <span className="flex shrink-0 items-center gap-2.5 text-xs text-muted-foreground">
                 <AgentStack agents={agents} />
-                <span className="flex items-center gap-1.5" title={`${sessionCount} ${sessionCount === 1 ? "session" : "sessions"}`}>
+                <span className="flex items-center gap-1.5" title={`${sessionCount} open ${sessionCount === 1 ? "session" : "sessions"}`}>
                   <HugeiconsIcon icon={Message01Icon} className="size-3.5 text-faint" strokeWidth={1.75} />
                   <Rolling>{sessionCount}</Rolling>
                 </span>
@@ -969,6 +970,40 @@ function Resources({ stats, now }: { stats: VmStats | null; now: number }) {
   );
 }
 
+/** A VM's sessions: the open ones, with the settled and archived ones below when asked for. */
+function Sessions({ vm, projects }: { vm: VmInfo; projects: ProjectInfo[] }) {
+  const [showAway, setShowAway] = useState(false);
+  const open = vm.sessions.filter((session) => !session.putAway);
+  const away = vm.sessions.filter((session) => session.putAway);
+  const project = (id: string | null) => projects.find((project) => project.id === id);
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="text-xs font-medium text-muted-foreground">Sessions</h3>
+      {open.length + vm.openCodeSessions.length === 0 && <p className="text-[13px] text-muted-foreground">{away.length ? "No open sessions." : "No sessions."}</p>}
+      <ItemGroup className="gap-1.5">
+        {open.map((session) => (
+          <T3SessionItem key={session.threadId} session={session} project={project(session.projectId)} />
+        ))}
+        {vm.openCodeSessions.map((session) => (
+          <OpenCodeSessionItem key={session.id} session={session} project={project(session.projectId)} />
+        ))}
+      </ItemGroup>
+      {away.length > 0 && (
+        <Button variant="ghost" size="sm" className="self-start text-muted-foreground" aria-expanded={showAway} onClick={() => setShowAway(!showAway)}>
+          {showAway ? "Hide" : "Show"} {away.length} settled and archived
+        </Button>
+      )}
+      {showAway && away.length > 0 && (
+        <ItemGroup className="gap-1.5">
+          {away.map((session) => (
+            <T3SessionItem key={session.threadId} session={session} project={project(session.projectId)} />
+          ))}
+        </ItemGroup>
+      )}
+    </section>
+  );
+}
+
 export function VmDetails({
   vm,
   overview,
@@ -1087,18 +1122,7 @@ export function VmDetails({
             ))}
           </ItemGroup>
         </section>
-        <section className="flex flex-col gap-2">
-          <h3 className="text-xs font-medium text-muted-foreground">Sessions</h3>
-          {vm.sessions.length + vm.openCodeSessions.length === 0 && <p className="text-[13px] text-muted-foreground">No sessions.</p>}
-          <ItemGroup className="gap-1.5">
-            {vm.sessions.map((session) => (
-              <T3SessionItem key={session.threadId} session={session} project={overview.projects.find((project) => project.id === session.projectId)} />
-            ))}
-            {vm.openCodeSessions.map((session) => (
-              <OpenCodeSessionItem key={session.id} session={session} project={overview.projects.find((project) => project.id === session.projectId)} />
-            ))}
-          </ItemGroup>
-        </section>
+        <Sessions key={vm.id} vm={vm} projects={overview.projects} />
         <RecentStarts vm={vm} />
         {canSleep(vm) && !vm.distrusted && <VmT3 vm={vm} busy={busy} onRestart={() => onAct("restart", [vm])} />}
         <VmLogsLink vm={vm} />

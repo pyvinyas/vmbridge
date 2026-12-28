@@ -97,6 +97,11 @@ export function threadActivity(thread: Wire): SessionActivity {
   return { state: "idle", since: null };
 }
 
+export const settled = (thread: Wire) => thread.settledAt != null || thread.settledOverride === "settled";
+
+/** Whether the user is done with a thread: settled or archived, with nothing running or waiting on them. */
+export const putAway = (thread: Wire) => (settled(thread) || thread.archivedAt != null) && ["failed", "done", "idle"].includes(threadActivity(thread).state);
+
 /** Nothing runs in the thread itself, but a task it started does, or it waits for another thread. */
 export const inBackground = (thread: Wire) => threadActivity(thread).state === "waiting";
 

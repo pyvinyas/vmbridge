@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Overview } from "@vmbridge/contracts";
 import { openDatabase } from "../src/bun/sqlite.ts";
 import { dashboardKey, databasePath, start } from "../src/index.ts";
-import { threadActivity } from "../src/gateway/types.ts";
+import { putAway, threadActivity } from "../src/gateway/types.ts";
 import { readableName } from "../src/model-name.ts";
 
 const password = "sessions test password";
@@ -76,6 +76,16 @@ test("a VM's sessions name their agent and model as T3 lists them, and never by 
     // An agent VM Bridge has no logo for keeps its name.
     { agent: { kind: null, name: "Pi" }, model: "My Model 2" },
   ]);
+});
+
+test("a thread is put away once settled or archived, unless something in it still runs or waits on the user", () => {
+  const at = "2026-11-28T10:00:00.000Z";
+  expect(putAway({ status: "completed" })).toBe(false);
+  expect(putAway({ status: "completed", settledAt: at })).toBe(true);
+  expect(putAway({ status: "idle", settledOverride: "settled" })).toBe(true);
+  expect(putAway({ status: "failed", archivedAt: at })).toBe(true);
+  expect(putAway({ status: "running", settledAt: at })).toBe(false);
+  expect(putAway({ status: "idle", archivedAt: at, pendingRuntimeRequest: { kind: "user_input" } })).toBe(false);
 });
 
 test("a model no one names gets a name from its ID", () => {
