@@ -1454,7 +1454,7 @@ export interface AccessEvent {
 /** A browser signed in to the dashboard. */
 export interface SignedInBrowser {
   id: string;
-  /** Such as "Chrome on Mac". Null for one signed in before VM Bridge noted it. */
+  /** Such as "Chrome on Mac". Null for one signed in before VM Bridge noted it and not used since, or one that does not say. */
   name: string | null;
   address: string | null;
   signedInAt: number;

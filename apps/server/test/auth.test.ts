@@ -26,6 +26,24 @@ describe("dashboard key", () => {
     expect(auth.authenticated(request("vmbridge_session=forged"))).toBe(false);
   });
 
+  test("a browser signed in before VM Bridge noted names gets its name when it is next used", async () => {
+    const { db, auth } = dashboard();
+    await auth.setKey("correct horse");
+    const cookie = (await auth.login("correct horse", "1.1.1.1", false))!.split(";")[0]!;
+    const chrome = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+    const from = (agent: string) => new Request("http://x/", { headers: { cookie, "user-agent": agent } });
+    expect(auth.browsers(request(cookie))[0]!.name).toBeNull();
+    // A request that does not say what it is leaves the name empty.
+    expect(auth.authenticated(request(cookie))).toBe(true);
+    expect(auth.browsers(request(cookie))[0]!.name).toBeNull();
+    expect(auth.authenticated(from(chrome))).toBe(true);
+    expect(auth.browsers(request(cookie))[0]!.name).toBe("Chrome on Mac");
+    // The name from signing in stays, whatever a later request says.
+    expect(auth.authenticated(from("Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"))).toBe(true);
+    expect(auth.browsers(request(cookie))[0]!.name).toBe("Chrome on Mac");
+    expect(db.all("SELECT address FROM admin_sessions")).toEqual([{ address: null }]);
+  });
+
   test("over HTTPS the session cookie is host-only and Secure, and sessions from before still work", async () => {
     const { auth } = dashboard();
     await auth.setKey("correct horse");

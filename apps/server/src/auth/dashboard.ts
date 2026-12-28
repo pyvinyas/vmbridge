@@ -2,7 +2,7 @@ import type { SignedInBrowser } from "@vmbridge/contracts";
 import type { Sql } from "../sql.ts";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { passwordHashSecret, passwordLengthSecret, type Secrets } from "../settings.ts";
-import type { Place } from "./access-log.ts";
+import { browserName, type Place } from "./access-log.ts";
 import type { Passwords } from "./password.ts";
 import { hashToken, newToken } from "./tokens.ts";
 
@@ -181,11 +181,14 @@ export class DashboardAuth {
   authenticated(request: Request): boolean {
     const now = Date.now();
     return sessionTokens(request).some((token) => {
-      const row = this.db.one<{ id: string; expires_at: number; last_used_at: number | null }>(
-        "SELECT id, expires_at, last_used_at FROM admin_sessions WHERE token_hash = ?", hashToken(token),
+      const row = this.db.one<{ id: string; expires_at: number; last_used_at: number | null; browser: string | null }>(
+        "SELECT id, expires_at, last_used_at, browser FROM admin_sessions WHERE token_hash = ?", hashToken(token),
       );
       if (!row || row.expires_at <= now) return false;
       if (now - (row.last_used_at ?? 0) >= usedEveryMs) this.db.run("UPDATE admin_sessions SET last_used_at = ? WHERE id = ?", now, row.id);
+      // A session from before VM Bridge noted names lasts up to 30 days more, so it takes its name from its next request.
+      const name = row.browser === null ? browserName(request) : null;
+      if (name) this.db.run("UPDATE admin_sessions SET browser = ? WHERE id = ?", name, row.id);
       return true;
     });
   }
